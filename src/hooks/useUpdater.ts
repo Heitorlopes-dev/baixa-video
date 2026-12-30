@@ -6,7 +6,7 @@ import { check, type Update } from "@tauri-apps/plugin-updater";
 import { commands } from "../bindings";
 import { engineErrorMessage } from "../lib/engines/android";
 import { isNewer } from "../lib/version";
-import { isStaleYtDlp } from "../lib/ytdlp";
+import { isStaleYtDlp, isUpdateCheckDue } from "../lib/ytdlp";
 import { usePlatform } from "./usePlatform";
 
 /**
@@ -80,31 +80,51 @@ export function useAndroidUpdate() {
   });
 }
 
+/** Data da última procura de yt-dlp novo que deu certo no desktop. */
+const LAST_CHECK_KEY = "ytdlp-ultima-procura";
+
+/** Android: a versão instalada está velha? */
+async function isAndroidUpdateDue(): Promise<boolean> {
+  const result = await commands.engineVersion();
+  if (result.status === "error") throw new Error(engineErrorMessage(result.error));
+  return isStaleYtDlp(result.data, new Date());
+}
+
+/** Desktop: passou uma semana da última procura? No AppImage nunca: lá o yt-dlp não consegue se trocar. */
+async function isDesktopUpdateDue(): Promise<boolean> {
+  if (await commands.isAppimage()) return false;
+  return isUpdateCheckDue(localStorage.getItem(LAST_CHECK_KEY), new Date());
+}
+
 /**
- * Android: o yt-dlp que vem no APK é o da youtubedl-android, com meses de atraso, e o
- * YouTube recusa o download no meio (403) até ele ser atualizado. Ao abrir, se a versão
- * instalada estiver velha, dispara uma vez a mesma atualização do botão, assim que a tela
- * estiver livre. Na primeira abertura sempre atualiza; depois, só a cada 90 dias parado.
+ * Ao abrir o app, dispara uma vez a mesma atualização do botão, assim que a tela estiver livre.
+ *
+ * - Android: o yt-dlp que vem no APK é o da youtubedl-android, com meses de atraso, e o
+ *   YouTube recusa o download no meio (403) até ele ser atualizado. Na primeira abertura
+ *   sempre atualiza; depois, só a cada 90 dias parado.
+ * - Windows: procura na primeira abertura e depois uma vez por semana. Se falhar (sem
+ *   internet), o aviso fica só no log e ele tenta de novo na próxima abertura.
  */
-export function useAutoUpdateYtDlp(busy: boolean, updateYtDlp: () => Promise<void>) {
+export function useAutoUpdateYtDlp(busy: boolean, updateYtDlp: (quiet: boolean) => Promise<boolean>) {
   const platform = usePlatform();
-  const { data: stale } = useQuery({
-    queryKey: ["ytdlp-stale"],
-    enabled: platform === "android",
+  const { data: due } = useQuery({
+    queryKey: ["ytdlp-update-due", platform],
+    enabled: platform !== undefined,
     retry: false,
     staleTime: Number.POSITIVE_INFINITY,
     refetchOnWindowFocus: false,
-    queryFn: async () => {
-      const result = await commands.engineVersion();
-      if (result.status === "error") throw new Error(engineErrorMessage(result.error));
-      return isStaleYtDlp(result.data, new Date());
-    },
+    queryFn: () => (platform === "android" ? isAndroidUpdateDue() : isDesktopUpdateDue()),
   });
   const fired = useRef(false);
 
   useEffect(() => {
-    if (!stale || busy || fired.current) return;
+    if (!due || busy || fired.current) return;
     fired.current = true;
-    void updateYtDlp();
-  }, [stale, busy, updateYtDlp]);
+    const desktop = platform === "desktop";
+    async function update() {
+      const ok = await updateYtDlp(desktop);
+      if (ok && desktop) localStorage.setItem(LAST_CHECK_KEY, new Date().toISOString());
+    }
+    void update();
+  }, [due, busy, platform, updateYtDlp]);
 }

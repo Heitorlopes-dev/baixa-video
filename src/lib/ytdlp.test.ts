@@ -7,6 +7,7 @@ import {
   buildArgs,
   coreArgs,
   isStaleYtDlp,
+  isUpdateCheckDue,
   isValidUrl,
   needsLogin,
   parseFilePath,
@@ -240,5 +241,24 @@ describe("isStaleYtDlp", () => {
   test("versão que não dá para ler conta como velha", () => {
     expect(isStaleYtDlp("desconhecida", today)).toBe(true);
     expect(isStaleYtDlp("", today)).toBe(true);
+  });
+});
+
+describe("isUpdateCheckDue", () => {
+  const now = new Date("2026-12-30T12:00:00Z");
+
+  test("nunca procurou: procura", () => {
+    expect(isUpdateCheckDue(null, now)).toBe(true);
+  });
+
+  test("espera 7 dias da última procura", () => {
+    expect(isUpdateCheckDue("2026-12-30T11:59:00Z", now)).toBe(false);
+    expect(isUpdateCheckDue("2026-12-23T12:00:01Z", now)).toBe(false);
+    expect(isUpdateCheckDue("2026-12-23T12:00:00Z", now)).toBe(true);
+  });
+
+  test("data ilegível ou no futuro: procura", () => {
+    expect(isUpdateCheckDue("abc", now)).toBe(true);
+    expect(isUpdateCheckDue("2027-06-01T00:00:00Z", now)).toBe(true);
   });
 });

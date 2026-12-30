@@ -8,9 +8,11 @@
 # Uso: scripts/fetch-sidecars.sh [alvo]   (padrão: o host do rustc)
 set -euo pipefail
 
-YTDLP_VERSION="2026.08.19"
-FFMPEG_TAG="autobuild-2026-10-20-18-29"
-FFMPEG_BUILD="N-127798-g1c767fe664"
+YTDLP_VERSION="2026.12.12"
+# Use sempre a última build do mês: as diárias saem do ar em umas duas semanas (404 no
+# build), as de fim de mês ficam guardadas.
+FFMPEG_TAG="autobuild-2026-11-29-21-54"
+FFMPEG_BUILD="N-129398-gbfce5ca571"
 DENO_VERSION="v2.9.7"
 
 QUICKJS_NG_VERSION="v0.17.0"
@@ -43,15 +45,15 @@ mkdir -p "$DIR"
 case "$TARGET" in
 	x86_64-pc-windows-msvc)
 		EXT=".exe"; YTDLP="yt-dlp.exe"; FF="ffmpeg-$FFMPEG_BUILD-win64-gpl"; FF_ARCHIVE="zip"
-		SHA_YTDLP="66674953fe251b89f4d08c5f0e35e0728679bd67ab3d7d05c0562af101dd3e7a"
-		SHA_FFMPEG="24b6a221eddd1109d1a24fbee86ffead0c9f989832eb118bd09629c9f924585d"
-		SHA_FFPROBE="17d9dcd3ddc062fc631db68253f24d999b942c5ceca44b269f25529678d42a5b"
+		SHA_YTDLP="4ecf269cf8d492df9a1e5c8b52658a2b531bb18cb7739045229707fa3d8c76b6"
+		SHA_FFMPEG="55277e216975a31c094a5c6359ff4908cb065f8f799ae67e4caadca2b45e29f5"
+		SHA_FFPROBE="f646e957338a8e6c32199160ed7f478a747b72d6269f974c11cbadfb93ee8cf8"
 		SHA_DENO="e020f3e232bd16e33768dee528e5983349c962952051ced0a5d58ad42f5d9b33" ;;
 	x86_64-unknown-linux-gnu)
 		EXT=""; YTDLP="yt-dlp_linux"; FF="ffmpeg-$FFMPEG_BUILD-linux64-gpl"; FF_ARCHIVE="tar.xz"
-		SHA_YTDLP="58162f9bfdc27458ea47bfcb311cf47028f17d8154a8bf7d689861d46399230a"
-		SHA_FFMPEG="b7f6c3067b5742c343a0fd8a918d211a31d8181ce325db39e5b0c93374725a23"
-		SHA_FFPROBE="7ce62d40560cffc9d3a7a79d5c9e1c90aa52c314a827307533c72906447b3aa8"
+		SHA_YTDLP="57fb976d662123be366065e364f0f4a8924007c2988c7b1ca3b309201333cc7a"
+		SHA_FFMPEG="cc2d0e0ccec2265ac5dd4f1e577e6e177fb05f416de870fe2d798cabde3d1e7c"
+		SHA_FFPROBE="0f009f357ca9522d2c8cd70cc61cf61c199d2d34775f9172918745d90a33db72"
 		SHA_DENO="ce6a052beb97c2b92de67077e3f3924ba7c9661ede0d8dc2f66a116a3c841f21" ;;
 	*)
 		echo "alvo sem suporte: $TARGET" >&2; exit 1 ;;

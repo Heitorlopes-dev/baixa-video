@@ -238,3 +238,15 @@ export function isStaleYtDlp(version: string, now: Date): boolean {
   const released = Date.UTC(year, month - 1, day);
   return Math.floor((now.getTime() - released) / DAY_MS) > STALE_AFTER_DAYS;
 }
+
+/** Windows: de quanto em quanto tempo o app procura yt-dlp novo sozinho. */
+export const UPDATE_CHECK_EVERY_DAYS = 7;
+
+/**
+ * Já é hora de procurar yt-dlp novo? `lastCheck` é a data ISO da última procura que deu certo.
+ * Sem data, com data ilegível ou no futuro (relógio mexido), procura.
+ */
+export function isUpdateCheckDue(lastCheck: string | null, now: Date): boolean {
+  const elapsed = now.getTime() - Date.parse(lastCheck ?? "");
+  return !(elapsed >= 0 && elapsed < UPDATE_CHECK_EVERY_DAYS * DAY_MS);
+}

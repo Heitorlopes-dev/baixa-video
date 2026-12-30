@@ -125,6 +125,27 @@ describe("atualizar o yt-dlp", () => {
     expect(run([{ type: "update-start" }, { type: "exit", code: 0 }]).status).toBe("parado");
     expect(run([{ type: "update-start" }, { type: "exit", code: 100 }]).status).toBe("erro");
   });
+
+  test("automática: não abre o painel e a falha fica só no log", () => {
+    const start = { type: "update-start", quiet: true } as const;
+    expect(run([start])).toMatchObject({ status: "atualizando", logOpen: false });
+    expect(run([start, { type: "exit", code: 100 }])).toMatchObject({ status: "parado", logOpen: false });
+    expect(run([start, { type: "fail", message: "sem internet" }])).toMatchObject({
+      status: "parado",
+      logOpen: false,
+      log: ["erro: sem internet"],
+    });
+  });
+
+  test("um download depois da automática volta a mostrar erro", () => {
+    const s = run([
+      { type: "update-start", quiet: true },
+      { type: "exit", code: 0 },
+      { type: "download-start" },
+      { type: "exit", code: 1 },
+    ]);
+    expect(s).toMatchObject({ status: "erro", logOpen: true });
+  });
 });
 
 describe("falhas e log", () => {

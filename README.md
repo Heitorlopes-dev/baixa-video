@@ -16,8 +16,9 @@ Android, um plugin Kotlin sobre a [youtubedl-android](https://github.com/yausern
 1. Baixe o instalador `.exe` na aba Releases do repositório.
 2. Instale (não pede administrador; vai para a pasta do usuário).
 3. Cole o link, escolha a pasta e o formato, clique em **Baixar**.
-4. Se o YouTube mudar algo e o download parar de funcionar, clique em
-   **Atualizar yt-dlp** e tente de novo.
+4. O app procura um yt-dlp novo sozinho ao abrir, uma vez por semana ("Atualizando o
+   yt-dlp…", poucos segundos). Se o YouTube mudar algo antes disso e o download parar de
+   funcionar, clique em **Atualizar yt-dlp** e tente de novo.
 5. Quando sair uma versão nova do app, aparece uma faixa azul no topo da janela.
    Clique em **Atualizar agora**: ele baixa, instala e abre a versão nova.
    (Quem tem a 0.1.0 precisa instalar a próxima à mão uma vez: a atualização
@@ -287,7 +288,8 @@ e commite o resultado junto.
   exige em `externalBin` (com o alvo `aarch64-linux-android`, só o QuickJS-NG, que vai
   no APK como `libqjsng.so`). Versões fixas no topo do script, com SHA-256 conferido,
   para duas builds da mesma tag saírem iguais. Para subir uma versão: edite a
-  variável, rode com `CHECK=0`, copie os hashes impressos para a tabela.
+  variável, rode com `CHECK=0`, copie os hashes impressos para a tabela. No ffmpeg, use
+  sempre a última build do mês: as diárias saem do ar em umas duas semanas.
 - `src-tauri/capabilities/default.json`: a permissão do sidecar valida cada
   argumento pela posição e descarta o que passar da lista, então toda chamada ao
   yt-dlp tem exatamente `ARGS_LEN` argumentos (as mais curtas são completadas com

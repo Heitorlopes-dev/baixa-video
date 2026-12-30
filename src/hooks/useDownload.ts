@@ -19,15 +19,19 @@ export function useDownload(engine: Engine | undefined) {
     saved: (path) => dispatch({ type: "saved", path }),
   };
 
-  async function run(startJob: (h: JobHandlers) => Promise<Job>): Promise<void> {
+  /** Devolve o código de saída; null se o trabalho falhou ou não terminou sozinho. */
+  async function run(startJob: (h: JobHandlers) => Promise<Job>): Promise<number | null> {
     try {
       const job = await startJob(handlers);
       jobRef.current = job;
       // Cancelar clicado antes de o trabalho começar: cancela agora.
       if (cancelRequested.current) await job.cancel();
-      dispatch({ type: "exit", code: await job.exit });
+      const code = await job.exit;
+      dispatch({ type: "exit", code });
+      return code;
     } catch (error) {
       dispatch({ type: "fail", message: errorMessage(error) });
+      return null;
     } finally {
       jobRef.current = null;
     }
@@ -46,11 +50,12 @@ export function useDownload(engine: Engine | undefined) {
     await jobRef.current?.cancel();
   }
 
-  async function updateYtDlp(): Promise<void> {
-    if (!engine) return;
+  /** Devolve se deu certo (atualizou ou já estava na última versão). `quiet`: falha só no log. */
+  async function updateYtDlp(quiet = false): Promise<boolean> {
+    if (!engine) return false;
     cancelRequested.current = false;
-    dispatch({ type: "update-start" });
-    await run((h) => engine.updateYtDlp(h));
+    dispatch({ type: "update-start", quiet });
+    return (await run((h) => engine.updateYtDlp(h))) === 0;
   }
 
   return {

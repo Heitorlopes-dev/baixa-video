@@ -31,11 +31,13 @@ export type DownloadState = {
   logOpen: boolean;
   /** Pediu para cancelar; o status só vira "cancelado" quando o processo termina. */
   cancelling: boolean;
+  /** Atualização que o app fez sozinho: não abre o painel e, se falhar, só fica no log. */
+  quiet: boolean;
 };
 
 export type DownloadEvent =
   | { type: "download-start" }
-  | { type: "update-start" }
+  | { type: "update-start"; quiet?: boolean }
   /** Linha do stdout do yt-dlp: vai para o log e, num download, move o progresso. */
   | { type: "stdout"; line: string }
   /** Linha só para o log (stderr, o comando executado, avisos). */
@@ -58,6 +60,7 @@ export const initialState: DownloadState = {
   log: [],
   logOpen: false,
   cancelling: false,
+  quiet: false,
 };
 
 export function isDownloading(state: DownloadState): boolean {
@@ -100,7 +103,7 @@ function applyLine(state: DownloadState, line: YtDlpLine): DownloadState {
 
 function finished(state: DownloadState, code: number | null): DownloadState {
   if (state.status === "atualizando") {
-    return { ...state, status: code === 0 ? "parado" : "erro" };
+    return { ...state, status: code === 0 || state.quiet ? "parado" : "erro" };
   }
   if (!isDownloading(state)) return state;
   if (state.cancelling) return { ...state, status: "cancelado", cancelling: false };
@@ -112,8 +115,10 @@ export function downloadReducer(state: DownloadState, event: DownloadEvent): Dow
   switch (event.type) {
     case "download-start":
       return { ...initialState, status: "baixando", logOpen: state.logOpen };
-    case "update-start":
-      return { ...initialState, status: "atualizando", logOpen: true };
+    case "update-start": {
+      const quiet = event.quiet ?? false;
+      return { ...initialState, status: "atualizando", logOpen: quiet ? state.logOpen : true, quiet };
+    }
     case "stdout": {
       const logged = { ...state, log: appendLog(state.log, event.line) };
       const line = isDownloading(state) ? parseLine(event.line) : null;
@@ -130,7 +135,9 @@ export function downloadReducer(state: DownloadState, event: DownloadEvent): Dow
     case "exit":
       return finished(state, event.code);
     case "fail": {
-      const logged = { ...state, log: appendLog(state.log, `erro: ${event.message}`), logOpen: true };
+      const log = appendLog(state.log, `erro: ${event.message}`);
+      if (state.status === "atualizando" && state.quiet) return { ...state, log, status: "parado" };
+      const logged = { ...state, log, logOpen: true };
       if (!isBusy(state)) return logged;
       return { ...logged, status: state.cancelling ? "cancelado" : "erro", cancelling: false };
     }
